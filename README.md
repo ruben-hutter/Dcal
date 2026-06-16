@@ -1,0 +1,99 @@
+# Dcal
+
+A self-contained Android calendar app that talks CalDAV/iCalendar directly to
+Nextcloud (or any CalDAV server). UI modeled on Google Calendar mobile. Built
+with Kotlin + Jetpack Compose + Material 3. MPL-2.0.
+
+> **Status:** Phase 0 (project bootstrap) complete. Calendar UI, CalDAV sync,
+> and event editing land in Phases 1–11. See [PLAN.md](./PLAN.md) for the full
+> roadmap.
+
+## Development environment (Nix — recommended)
+
+All build dependencies (JDK 21 with `javac`, Android SDK 34/35 with build-tools,
+`gradle`, `adb`, optional emulator) are provided by [Nix flakes](https://nixos.wiki/wiki/Flakes).
+**Nothing is installed system-wide** — everything lives in `/nix/store` and is
+activated only inside the project shell.
+
+### Prerequisites
+
+- Nix 2.18+ with flakes enabled. If yours doesn't have flakes on by default:
+
+  ```bash
+  mkdir -p ~/.config/nix
+  echo 'experimental-features = nix-command flakes' >> ~/.config/nix/nix.conf
+  ```
+
+- (Optional but recommended) [direnv](https://direnv.net/) + [`nix-direnv`](https://github.com/nix-community/nix-direnv)
+  for auto-activation on `cd`. With both installed and `direnv allow` run once
+  in this directory, the dev shell loads automatically.
+
+### Enter the shell
+
+```bash
+nix develop                    # default shell: JDK + SDK + gradle (no emulator)
+nix develop .#emulator         # adds the Android emulator + system image (~1 GB)
+nix develop .#studio           # adds Android Studio itself (no need for a separate install)
+```
+
+Classic `nix-shell` (no flakes) also works:
+
+```bash
+nix-shell                      # equivalent to nix develop
+```
+
+### Build / test / lint
+
+Inside the shell:
+
+```bash
+./gradlew :app:assembleDebug          # build debug APK
+./gradlew :app:lint                   # Android lint
+./gradlew :app:test                   # unit tests
+./gradlew :app:connectedAndroidTest   # instrumented tests (needs emulator/device)
+```
+
+Verified working as of Phase 0: `assembleDebug`, `lint`, `test` all green.
+
+### Using Android Studio alongside Nix
+
+The Nix shell provides the SDK and JDK. If you also want the IDE:
+
+1. Run `nix develop .#studio` (Nix provides AS) **or** install AS yourself.
+2. Point AS at the Nix-provided SDK via **Settings → Languages & Frameworks →
+   Android SDK**. The path prints when the shell starts, e.g.
+   `/nix/store/...-androidsdk/libexec/android-sdk`.
+3. AS's bundled JBR (JDK 21) is fine for the IDE's own Gradle runs — it will
+   pick up `ANDROID_HOME` from the surrounding shell if you launch AS from
+   inside `nix develop`.
+
+## Project layout
+
+```
+.
+├── PLAN.md                full implementation roadmap (read first)
+├── AGENTS.md              commands and conventions for AI tooling
+├── flake.nix              isolated dev environment (JDK, SDK, gradle, optional AS)
+├── shell.nix              classic nix-shell shim
+├── .envrc                 direnv auto-activation
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradle/
+│   ├── libs.versions.toml  version catalog (single source of truth)
+│   └── wrapper/
+└── app/
+    ├── build.gradle.kts
+    └── src/main/
+        ├── AndroidManifest.xml
+        ├── java/com/dcal/
+        │   ├── DcalApp.kt          @HiltAndroidApp entry
+        │   ├── MainActivity.kt
+        │   ├── di/                  Hilt modules
+        │   ├── ui/                  Compose UI (theme, nav, screens)
+        │   └── notifications/       BootReceiver (stub until Phase 9)
+        └── res/                     icons, strings, themes, security config
+```
+
+## License
+
+MPL-2.0. See [LICENSE](./LICENSE).
