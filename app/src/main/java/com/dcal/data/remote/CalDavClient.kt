@@ -10,6 +10,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -133,12 +135,12 @@ class CalDavClient @Inject constructor(
     /**
      * GET a single event resource.
      */
-    suspend fun get(href: String, creds: CalDavCredentials): FetchResult? {
+    suspend fun get(href: String, creds: CalDavCredentials): FetchResult? = withContext(Dispatchers.IO) {
         val request = buildRequest(href, "GET", creds).build()
         val response = httpClient.newCall(request).execute()
-        if (!response.isSuccessful) return null
-        val body = response.body?.string() ?: return null
-        return FetchResult(href, response.header("ETag"), body)
+        if (!response.isSuccessful) return@withContext null
+        val body = response.body?.string() ?: return@withContext null
+        return@withContext FetchResult(href, response.header("ETag"), body)
     }
 
     /**
@@ -149,7 +151,7 @@ class CalDavClient @Inject constructor(
      *
      * @return the new ETag from the server response, or null.
      */
-    suspend fun put(href: String, icsContent: String, ifMatch: String?, creds: CalDavCredentials): String? {
+    suspend fun put(href: String, icsContent: String, ifMatch: String?, creds: CalDavCredentials): String? = withContext(Dispatchers.IO) {
         val builder = buildRequest(href, "PUT", creds)
             .put(icsContent.toRequestBody(icsMediaType))
 
@@ -161,7 +163,7 @@ class CalDavClient @Inject constructor(
         if (response.code !in 200..299) {
             throw CalDavException("PUT failed: HTTP ${response.code} ${response.message}")
         }
-        return response.header("ETag")
+        return@withContext response.header("ETag")
     }
 
     /**
@@ -170,13 +172,13 @@ class CalDavClient @Inject constructor(
      * Uses [ifMatch] for optimistic concurrency. A 412 Precondition Failed
      * means the server has a newer version — caller should re-pull.
      */
-    suspend fun delete(href: String, ifMatch: String?, creds: CalDavCredentials): Boolean {
+    suspend fun delete(href: String, ifMatch: String?, creds: CalDavCredentials): Boolean = withContext(Dispatchers.IO) {
         val builder = buildRequest(href, "DELETE", creds)
         if (ifMatch != null) {
             builder.header("If-Match", ifMatch)
         }
         val response = httpClient.newCall(builder.build()).execute()
-        return response.code in 200..299 || response.code == 204
+        return@withContext response.code in 200..299 || response.code == 204
     }
 
     // ─── HTTP plumbing ────────────────────────────────────────────
@@ -187,14 +189,14 @@ class CalDavClient @Inject constructor(
      * OkHttp changes PROPFIND to GET on 301/302 redirects (per HTTP spec).
      * We handle redirects ourselves to preserve the method and auth header.
      */
-    private fun execute(
+    private suspend fun execute(
         url: String,
         method: String,
         creds: CalDavCredentials,
         body: String,
         depth: String = "1",
         maxRedirects: Int = 5,
-    ): Response {
+    ): Response = withContext(Dispatchers.IO) {
         val requestBody = body.toRequestBody(xmlMediaType)
         var currentUrl = url
 
@@ -217,7 +219,7 @@ class CalDavClient @Inject constructor(
                 }
             }
 
-            return response
+            return@withContext response
         }
 
         throw CalDavException("Too many redirects (>$maxRedirects) for $url")
