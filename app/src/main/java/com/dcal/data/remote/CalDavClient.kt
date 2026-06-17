@@ -46,12 +46,11 @@ class CalDavClient @Inject constructor(
     suspend fun discoverPrincipal(baseUrl: String, creds: CalDavCredentials): String? {
         val wellKnown = baseUrl.trimEnd('/') + "/.well-known/caldav"
 
-        // First, hit .well-known — it usually 301s to the real endpoint
-        val redirectResponse = execute(wellKnown, "PROPFIND", creds, CalDavXml.propfindPrincipal(), depth = "0")
-        val effectiveUrl = redirectResponse.request.url.toString()
+        // Try .well-known/caldav first (RFC 6764), following redirects manually
+        val response = execute(wellKnown, "PROPFIND", creds, CalDavXml.propfindPrincipal(), depth = "0")
+        val effectiveUrl = response.request.url.toString()
+        val body = response.body?.string()
 
-        // Parse the principal from the response body
-        val body = redirectResponse.body?.string()
         if (body != null) {
             val principal = CalDavXml.parsePrincipalHref(body)
             if (principal != null) {
@@ -59,9 +58,15 @@ class CalDavClient @Inject constructor(
             }
         }
 
-        // Fallback: the redirect target itself might be the principal
-        if (redirectResponse.code in 200..299 || redirectResponse.code == 207) {
-            return effectiveUrl
+        // Fallback: try the standard Nextcloud DAV path directly
+        val ncDavRoot = baseUrl.trimEnd('/') + "/remote.php/dav/"
+        val fallbackResp = execute(ncDavRoot, "PROPFIND", creds, CalDavXml.propfindPrincipal(), depth = "0")
+        val fallbackBody = fallbackResp.body?.string()
+        if (fallbackBody != null) {
+            val principal = CalDavXml.parsePrincipalHref(fallbackBody)
+            if (principal != null) {
+                return CalDavXml.resolveUrl(baseUrl, principal)
+            }
         }
 
         return null
@@ -176,19 +181,46 @@ class CalDavClient @Inject constructor(
 
     // ─── HTTP plumbing ────────────────────────────────────────────
 
+    /**
+     * Execute a WebDAV method (PROPFIND, REPORT) with manual redirect handling.
+     *
+     * OkHttp changes PROPFIND to GET on 301/302 redirects (per HTTP spec).
+     * We handle redirects ourselves to preserve the method and auth header.
+     */
     private fun execute(
         url: String,
         method: String,
         creds: CalDavCredentials,
         body: String,
         depth: String = "1",
+        maxRedirects: Int = 5,
     ): Response {
         val requestBody = body.toRequestBody(xmlMediaType)
-        val request = buildRequest(url, method, creds)
-            .header("Depth", depth)
-            .put(requestBody)
-            .build()
-        return httpClient.newCall(request).execute()
+        var currentUrl = url
+
+        repeat(maxRedirects) {
+            val request = Request.Builder()
+                .url(currentUrl)
+                .header("Authorization", Credentials.basic(creds.username, creds.password))
+                .header("Depth", depth)
+                .method(method, requestBody)
+                .build()
+
+            val response = httpClient.newCall(request).execute()
+
+            if (response.code in 300..399) {
+                val location = response.header("Location")
+                response.close()
+                if (location != null) {
+                    currentUrl = CalDavXml.resolveUrl(currentUrl, location)
+                    return@repeat
+                }
+            }
+
+            return response
+        }
+
+        throw CalDavException("Too many redirects (>$maxRedirects) for $url")
     }
 
     private fun buildRequest(url: String, method: String, creds: CalDavCredentials): Request.Builder {
@@ -205,12 +237,10 @@ class CalDavClient @Inject constructor(
          * Used by the Hilt module.
          */
         fun createOkHttpClient(
-            followRedirects: Boolean = true,
             connectTimeoutSec: Long = 30,
             readTimeoutSec: Long = 30,
         ): OkHttpClient = OkHttpClient.Builder()
-            .followRedirects(followRedirects)
-            .followSslRedirects(true)
+            .followRedirects(false)  // We handle redirects manually to preserve PROPFIND method + auth
             .connectTimeout(connectTimeoutSec, TimeUnit.SECONDS)
             .readTimeout(readTimeoutSec, TimeUnit.SECONDS)
             .build()
