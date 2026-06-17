@@ -31,7 +31,7 @@ If `./gradlew` is missing the wrapper jar, run inside the nix shell:
 
 ## Stack & conventions
 
-- **Language:** Kotlin 2.1 (jvmTarget = 17)
+- **Language:** Kotlin 2.2.10 (jvmTarget = 17)
 - **UI:** Jetpack Compose + Material 3 (BOM-managed, see `gradle/libs.versions.toml`)
 - **DI:** Hilt (with KSP)
 - **Min SDK:** 29 (Android 10) — `java.time` available natively, no desugaring needed

@@ -55,6 +55,9 @@ Inside the shell:
 
 Verified working as of Phase 0: `assembleDebug`, `lint`, `test` all green.
 
+For emulator setup (AVD creation, Wayland/Qt workaround, instrumented test
+workflow), see [TESTING.md](./TESTING.md).
+
 ### Using Android Studio alongside Nix
 
 The Nix shell provides the SDK and JDK. If you also want the IDE:
@@ -66,6 +69,12 @@ The Nix shell provides the SDK and JDK. If you also want the IDE:
 3. AS's bundled JBR (JDK 21) is fine for the IDE's own Gradle runs — it will
    pick up `ANDROID_HOME` from the surrounding shell if you launch AS from
    inside `nix develop`.
+
+**Heads-up for Toolbox installs on Wayland:** AS's "Run app" button spawns the
+emulator as a Qt app whose Google build only ships the **xcb** plugin — no
+Wayland — so it SIGABRTs. Either launch the emulator from a terminal (see
+[TESTING.md](./TESTING.md)), or set `QT_QPA_PLATFORM=xcb` globally for your
+session.
 
 ## Project layout
 

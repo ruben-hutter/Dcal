@@ -1,0 +1,36 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "read": {
+      "*": "allow",
+      "**/.envrc.local": "deny",
+      "**/.env": "deny",
+      ".envrc.local": "deny",
+      ".env": "deny",
+      "**/secrets/**": "deny",
+      "**/*.pem": "deny",
+      "**/*.jks": "deny",
+      "**/*.keystore": "deny",
+      "**/keystore.properties": "deny"
+    },
+    "bash": {
+      "*": "ask",
+      "cat .envrc.local": "deny",
+      "cat .env": "deny",
+      "cat **/.envrc.local": "deny",
+      "cat **/.env": "deny",
+      "*envrc.local*": "deny",
+      "*secret*": "deny"
+    },
+    "grep": {
+      "*": "allow",
+      "**/.envrc.local": "deny",
+      "**/.env": "deny"
+    },
+    "glob": {
+      "*": "allow",
+      "**/.envrc.local": "deny",
+      "**/.env": "deny"
+    }
+  }
+}

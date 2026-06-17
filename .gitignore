@@ -19,6 +19,7 @@ release/
 # Gradle files
 .gradle/
 build/
+gradle/gradle-daemon-jvm.properties
 
 # Local configuration file (sdk path, etc)
 local.properties
@@ -72,3 +73,10 @@ secrets/
 *.p12
 *.pem
 google-services.json
+
+# Local env overrides (direnv) — never commit secrets
+.envrc.local
+.env
+
+# LSP / IDE artifacts
+kls_database.db
