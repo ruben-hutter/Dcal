@@ -3,6 +3,7 @@ package com.dcal
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.dcal.workers.SyncWorker
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import javax.inject.Inject
@@ -25,5 +26,8 @@ class DcalApp : Application(), Configuration.Provider {
             Timber.plant(Timber.DebugTree())
         }
         Timber.i("Dcal application started")
+
+        // Schedule periodic background sync (default: every 30 min)
+        SyncWorker.schedulePeriodic(this)
     }
 }
