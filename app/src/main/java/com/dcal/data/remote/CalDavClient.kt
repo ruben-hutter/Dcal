@@ -215,6 +215,11 @@ class CalDavClient @Inject constructor(
                 response.close()
                 if (location != null) {
                     currentUrl = CalDavXml.resolveUrl(currentUrl, location)
+                    // Reverse proxies (e.g. Caddy/nginx) may generate http:// redirect
+                    // URLs even when the original request was HTTPS. Upgrade to match.
+                    if (url.startsWith("https") && currentUrl.startsWith("http://")) {
+                        currentUrl = "https://" + currentUrl.removePrefix("http://")
+                    }
                     return@repeat
                 }
             }
