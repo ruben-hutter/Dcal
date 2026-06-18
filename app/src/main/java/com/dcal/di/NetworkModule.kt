@@ -30,19 +30,19 @@ abstract class NetworkModule {
         @Singleton
         fun provideOkHttpClient(): OkHttpClient {
             val builder = OkHttpClient.Builder()
-                .followRedirects(true)
-                .followSslRedirects(true)
+                .followRedirects(false) // We handle redirects manually in CalDavClient
+                .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
 
-            // Verbose HTTP logging in debug builds (handy for CalDAV debugging)
             if (com.dcal.BuildConfig.DEBUG) {
                 builder.addInterceptor(
                     HttpLoggingInterceptor().apply {
-                        level = HttpLoggingInterceptor.Level.HEADERS
+                        level = HttpLoggingInterceptor.Level.BODY
                     },
                 )
             }
 
-            return CalDavClient.createOkHttpClient()
+            return builder.build()
         }
 
         @Provides

@@ -47,6 +47,14 @@ class SyncWorker @AssistedInject constructor(
                 "deleted=${result.totalDeleted} errors=${result.totalErrors}",
         )
 
+        // Log each error at ERROR level so it's visible in logcat
+        result.results.forEach { syncResult ->
+            Timber.e("Sync result [${syncResult.calendarName}]: pulled=${syncResult.pulled} pushed=${syncResult.pushed} ok=${syncResult.ok}")
+            syncResult.errors.forEach { err ->
+                Timber.e("Sync error [${syncResult.calendarName}]: $err")
+            }
+        }
+
         // If there were errors, retry with backoff
         return if (result.hasErrors && runCount < MAX_RETRIES) {
             Result.retry()
