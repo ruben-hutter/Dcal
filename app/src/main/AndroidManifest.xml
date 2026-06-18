@@ -36,10 +36,16 @@
             </intent-filter>
         </activity>
 
-        <!-- Will be enabled when notifications land (Phase 9) -->
+        <!-- Event reminder alarm receiver -->
+        <receiver
+            android:name=".notifications.EventReminderReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- Reschedule alarms on boot -->
         <receiver
             android:name=".notifications.BootReceiver"
-            android:enabled="false"
+            android:enabled="true"
             android:exported="true"
             tools:ignore="UnusedAttribute">
             <intent-filter>

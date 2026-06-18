@@ -10,11 +10,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.dcal.ui.calendar.CalendarScreen
 import com.dcal.ui.editor.EventEditorScreen
+import com.dcal.ui.search.SearchScreen
 import com.dcal.ui.settings.SettingsScreen
 
 object Routes {
     const val CALENDAR = "calendar"
     const val SETTINGS = "settings"
+    const val SEARCH = "search"
     const val EDITOR_NEW = "editor"
     const val EDITOR_EDIT = "editor/{eventId}"
 
@@ -40,11 +42,20 @@ fun DcalRoot() {
                         navController.navigate(Routes.EDITOR_NEW)
                     }
                 },
+                onNavigateToSearch = { navController.navigate(Routes.SEARCH) },
             )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onNavigateBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.SEARCH) {
+            SearchScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onEventClick = { eventId ->
+                    navController.navigate(Routes.editorEdit(eventId))
+                },
             )
         }
         composable(Routes.EDITOR_NEW) {

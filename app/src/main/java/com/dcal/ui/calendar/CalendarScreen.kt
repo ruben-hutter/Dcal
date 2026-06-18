@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +52,7 @@ private val SWIPE_THRESHOLD = 100f
 fun CalendarScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToEditor: (Long?) -> Unit,
+    onNavigateToSearch: () -> Unit,
     viewModel: CalendarViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +90,9 @@ fun CalendarScreen(
                 actions = {
                     TextButton(onClick = { viewModel.goToToday() }) {
                         Text("Today", fontWeight = FontWeight.Medium)
+                    }
+                    IconButton(onClick = onNavigateToSearch) {
+                        Icon(Icons.Filled.Search, contentDescription = "Search")
                     }
                     IconButton(onClick = {
                         when (uiState.viewMode) {
