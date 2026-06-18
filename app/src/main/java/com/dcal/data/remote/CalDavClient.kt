@@ -152,7 +152,9 @@ class CalDavClient @Inject constructor(
      * @return the new ETag from the server response, or null.
      */
     suspend fun put(href: String, icsContent: String, ifMatch: String?, creds: CalDavCredentials): String? = withContext(Dispatchers.IO) {
-        val builder = buildRequest(href, "PUT", creds)
+        val builder = Request.Builder()
+            .url(href)
+            .header("Authorization", Credentials.basic(creds.username, creds.password))
             .put(icsContent.toRequestBody(icsMediaType))
 
         if (ifMatch != null) {
