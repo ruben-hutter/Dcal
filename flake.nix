@@ -23,7 +23,10 @@
         # point there, so AS-builds and CLI-builds share a single SDK + AVDs.
         devShells.default = pkgs.mkShell {
           name = "dcal-dev";
-          packages = [ jdk pkgs.gradle pkgs.git ];
+          # pass: pull dev-only secrets at runtime via GPG, replacing
+          # .envrc.local. See .envrc for the lookup convention and the
+          # README for one-time `pass init` / `pass insert` setup.
+          packages = [ jdk pkgs.gradle pkgs.git pkgs.pass ];
           JAVA_HOME = "${jdk}";
           # Pin the JDK Gradle uses regardless of what's on PATH.
           GRADLE_OPTS = "-Dorg.gradle.daemon=false -Dorg.gradle.java.installations.paths=${jdk}";

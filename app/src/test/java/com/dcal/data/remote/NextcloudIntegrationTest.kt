@@ -22,12 +22,14 @@ import kotlinx.coroutines.runBlocking
  * DCAL_TEST_NC_PASS=your-app-password
  * ```
  *
- * To run it:
+ * To run it (secrets come from `pass` via `.envrc`; see repo root README):
  *
  * ```bash
- * export DCAL_TEST_NC_URL=https://your-nextcloud.example.com
- * export DCAL_TEST_NC_USER=your-username
- * export DCAL_TEST_NC_PASS=your-app-password
+ * # one-time setup in the dev shell (pass is provided by the nix flake):
+ * #   pass init <gpg-id>
+ * #   pass insert dcal/nextcloud/url
+ * #   pass insert dcal/nextcloud/user
+ * #   pass insert dcal/nextcloud/pass
  * ./gradlew :app:testDebugUnitTest --tests "com.dcal.data.remote.NextcloudIntegrationTest"
  * ```
  *

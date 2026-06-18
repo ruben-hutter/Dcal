@@ -8,11 +8,21 @@ This project uses a Nix flake (`flake.nix`) for its isolated dev environment.
 **Never install dependencies system-wide** — enter the nix shell instead:
 
 ```bash
-nix develop                # or: nix-shell (classic)
+nix develop
 ```
 
 All commands below assume you're inside the nix shell (which provides JDK 21,
-Android SDK 34/35 with build-tools, gradle, adb). See README.md for setup.
+Android SDK 34/35 with build-tools, gradle, adb, and `pass`). See README.md
+for setup.
+
+## Secrets
+
+There is no `.envrc.local`. Dev-only secrets (e.g. test Nextcloud
+credentials) are pulled at runtime from `pass` (GPG-encrypted store at
+`~/.password-store`). The lookup convention lives in `.envrc` — to add a
+new secret, `pass insert dcal/<group>/<key>` and add a matching
+`_pass_export VAR dcal/<group>/<key>` line. See `.envrc` for one-time
+`pass init` instructions. Never hard-code secrets in any committed file.
 
 ## Commands
 

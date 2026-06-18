@@ -36,12 +36,6 @@ nix develop .#emulator         # adds the Android emulator + system image (~1 GB
 nix develop .#studio           # adds Android Studio itself (no need for a separate install)
 ```
 
-Classic `nix-shell` (no flakes) also works:
-
-```bash
-nix-shell                      # equivalent to nix develop
-```
-
 ### Build / test / lint
 
 Inside the shell:
@@ -57,6 +51,36 @@ Verified working as of Phase 0: `assembleDebug`, `lint`, `test` all green.
 
 For emulator setup (AVD creation, Wayland/Qt workaround, instrumented test
 workflow), see [TESTING.md](./TESTING.md).
+
+### Secrets
+
+There is no `.envrc.local` and no plaintext secret file in this repo.
+Dev-only secrets (currently: test Nextcloud credentials for
+`NextcloudIntegrationTest`) are pulled at shell-entry from
+[`pass`](https://www.passwordstore.org/) — the standard Unix password
+manager. The `pass` binary itself is provided by the Nix flake; you only
+need to bring a GPG key.
+
+**One-time setup** (GPG key already assumed to exist on this machine):
+
+```bash
+# Inside the nix shell (so `pass` is on PATH):
+pass init <your-gpg-key-id>          # initialises ~/.password-store
+pass insert dcal/nextcloud/url       # e.g. https://your-nextcloud.example.com
+pass insert dcal/nextcloud/user      # your-username
+pass insert dcal/nextcloud/pass      # Nextcloud app password
+```
+
+After that, every `cd` into this repo (or `direnv reload`) transparently
+decrypts the values via `gpg-agent` and exports them as `DCAL_TEST_NC_*`
+env vars. The agent caches the unlock — bump `default-cache-ttl` in
+`~/.gnupg/gpg-agent.conf` if you want fewer prompts.
+
+Contributors who haven't set up `pass` simply get the vars unset; the
+shell still loads and all non-secret-dependent tests still pass.
+
+To add a new secret: `pass insert dcal/<group>/<key>` and add a matching
+`_pass_export VAR dcal/<group>/<key>` line in `.envrc`.
 
 ### Using Android Studio alongside Nix
 
@@ -83,7 +107,6 @@ session.
 ├── PLAN.md                full implementation roadmap (read first)
 ├── AGENTS.md              commands and conventions for AI tooling
 ├── flake.nix              isolated dev environment (JDK, SDK, gradle, optional AS)
-├── shell.nix              classic nix-shell shim
 ├── .envrc                 direnv auto-activation
 ├── settings.gradle.kts
 ├── build.gradle.kts
