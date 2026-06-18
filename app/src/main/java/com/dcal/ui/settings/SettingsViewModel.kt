@@ -121,6 +121,9 @@ class SettingsViewModel @Inject constructor(
                 encryptedSecret,
             )
 
+            // Store credentials in CredentialStorage so SyncCoordinator can retrieve them
+            credentialStorage.store(accountId, encryptedSecret)
+
             discovered.forEach { cal ->
                 calendarRepository.insert(
                     Calendar(
