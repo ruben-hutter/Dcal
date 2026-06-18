@@ -1,28 +1,39 @@
 # Known Issues & TODO
 
-Tracked on GitHub Issues. This file is a quick-reference mirror.
-Items marked with phase numbers map to PLAN.md §5.
+Last updated: Phase 9+10 complete.
 
-## Bugs / UX
-- [ ] Swipe left/right to navigate months (currently only prev/next arrows)
-- [ ] Today button is poorly positioned and too small — should be a prominent action
-- [ ] No sync-on-app-open (only periodic 30min sync works)
+## What works
+- Month / Week / Day views with swipe navigation
+- Event create / edit / delete (FAB + editor screen)
+- Two-way CalDAV sync (pull via sync-collection, push via PUT/DELETE)
+- Periodic background sync (30 min) + sync-on-app-open
+- Search across events
+- Add CalDAV account (discovery + calendar listing)
+- Calendar visibility toggles
+- Notification infrastructure (AlarmScheduler, channels, BootReceiver)
+- 127 unit tests, lint clean
 
-## Missing Features (by phase)
-- [ ] **Week view** (Phase 6) — Canvas time grid, 7 columns × 24h
-- [ ] **Day view** (Phase 6) — Single-column time grid
-- [ ] **2-week view** — Not in original plan, consider adding
-- [ ] **Event editor** (Phase 7) — Create/edit/delete events, date/time/recurrence/reminder pickers
-- [ ] **Recurrence expansion** (Phase 8) — lib-recur integration, expand RRULE for visible window
-- [ ] **Reminders/notifications** (Phase 9) — AlarmScheduler, notification channels
-- [ ] **Search** (Phase 10) — Full-text search across events
+## Known bugs / UX
+- [ ] Swipe gesture is basic (no animation, threshold-based)
+- [ ] Week/Day view doesn't auto-scroll to current hour on open
+- [ ] Event editor has no reminder/alarm picker
+- [ ] Event editor has no recurrence picker
+- [ ] No loading indicator during sync
+- [ ] TESTING.md needs updating for current phases
+
+## Missing features
+- [ ] **Recurrence expansion** (Phase 8) — recurring events only show first occurrence
+- [ ] **Reminder picker** in event editor (0/5/10/15/30/60 min before)
 - [ ] **ICS import/export** (Phase 10)
-- [ ] **Polish** (Phase 11) — Empty states, error/retry, Material You, onboarding, app icon
+- [ ] **Material You** dynamic color
+- [ ] **Theme toggle** (system/light/dark) in settings
+- [ ] **Week-start day** configuration
+- [ ] **Default reminder** configuration
+- [ ] **App icon** (currently using default)
+- [ ] **Onboarding** flow for first-time users
+- [ ] **Infinite pager** for month view (3-page window)
 
-## Nice-to-have
-- [ ] Infinite vertical pager for month view (3-page window)
-- [ ] Pinch-zoom for week/day hour height
-- [ ] Calendar color picker
-- [ ] Dark/light theme toggle in settings
-- [ ] Week-start day configuration
-- [ ] Default reminder configuration
+## Sync-specific
+- [ ] Local event URLs are relative (`uuid.ics`) vs server URLs are absolute paths — may cause dedup issues
+- [ ] No conflict resolution UI (last-write-wins is silent)
+- [ ] Sync status not shown in UI (lastSyncAt/lastSyncError exist in DB but not displayed)
