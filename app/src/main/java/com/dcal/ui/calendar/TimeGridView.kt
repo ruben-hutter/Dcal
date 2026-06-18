@@ -88,32 +88,34 @@ fun TimeGridView(
                 }
             }
 
-            Column(
+            // Box overlays events on top of hour rows (not stacked below)
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(scrollState),
             ) {
-                // Hour rows
-                for (hour in 0..23) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(HOUR_HEIGHT)
-                            .clickable {
-                                onEmptySlotClick(day, LocalTime.of(hour, 0))
-                            },
-                    ) {
-                        // Hour separator line (drawn via background)
+                // Hour rows (background grid)
+                Column {
+                    for (hour in 0..23) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(1.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                        )
+                                .height(HOUR_HEIGHT)
+                                .clickable {
+                                    onEmptySlotClick(day, LocalTime.of(hour, 0))
+                                },
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                            )
+                        }
                     }
                 }
 
-                // Event overlays — positioned absolutely within the scroll area
+                // Event overlays — positioned on top of the grid via offset
                 dayEvents.forEach { event ->
                     val eventBox = remember(event, zoneId) {
                         computeEventBox(event, day, zoneId)
