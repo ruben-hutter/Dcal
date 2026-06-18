@@ -72,9 +72,10 @@ class AccountDaoTest {
             assertTrue(awaitItem().isEmpty())
             dao.insert(account("Work"))
             dao.insert(account("Personal"))
-            val items = awaitItem()
+            // Room may emit intermediate states; skip until we see 2 items
+            var items = awaitItem()
+            while (items.size < 2) items = awaitItem()
             assertEquals(2, items.size)
-            // Ordered by name ASC
             assertEquals("Personal", items[0].name)
             assertEquals("Work", items[1].name)
             cancelAndIgnoreRemainingEvents()

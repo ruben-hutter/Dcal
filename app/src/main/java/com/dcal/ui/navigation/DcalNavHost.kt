@@ -1,35 +1,65 @@
 package com.dcal.ui.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.dcal.ui.calendar.CalendarScreen
+import com.dcal.ui.editor.EventEditorScreen
 import com.dcal.ui.settings.SettingsScreen
 
-/**
- * Root composable for the app navigation graph.
- */
+object Routes {
+    const val CALENDAR = "calendar"
+    const val SETTINGS = "settings"
+    const val EDITOR_NEW = "editor"
+    const val EDITOR_EDIT = "editor/{eventId}"
+
+    fun editorEdit(eventId: Long) = "editor/$eventId"
+}
+
 @Composable
 fun DcalRoot() {
     val navController = rememberNavController()
 
     NavHost(
         navController = navController,
-        startDestination = Destination.Calendar.route,
+        startDestination = Routes.CALENDAR,
         modifier = Modifier.fillMaxSize(),
     ) {
-        composable(Destination.Calendar.route) {
+        composable(Routes.CALENDAR) {
             CalendarScreen(
-                onNavigateToSettings = { navController.navigate(Destination.Settings.route) },
+                onNavigateToSettings = { navController.navigate(Routes.SETTINGS) },
+                onNavigateToEditor = { eventId ->
+                    if (eventId != null) {
+                        navController.navigate(Routes.editorEdit(eventId))
+                    } else {
+                        navController.navigate(Routes.EDITOR_NEW)
+                    }
+                },
             )
         }
-        composable(Destination.Settings.route) {
+        composable(Routes.SETTINGS) {
             SettingsScreen(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.EDITOR_NEW) {
+            EventEditorScreen(
+                eventId = null,
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+        composable(
+            Routes.EDITOR_EDIT,
+            arguments = listOf(navArgument("eventId") { type = NavType.LongType }),
+        ) { backStackEntry ->
+            val eventId = backStackEntry.arguments?.getLong("eventId")
+            EventEditorScreen(
+                eventId = eventId,
                 onNavigateBack = { navController.popBackStack() },
             )
         }
