@@ -109,40 +109,59 @@ class SettingsViewModel @Inject constructor(
         val discovered = state.discoveredCalendars ?: return
 
         viewModelScope.launch {
-            val url = state.url.trim().let { if (it.startsWith("http")) it else "https://$it" }
-            val encryptedSecret = credentialStorage.encrypt(state.password)
+            try {
+                val url = state.url.trim().let { if (it.startsWith("http")) it else "https://$it" }
+                val username = state.username.trim()
+                val encryptedSecret = credentialStorage.encrypt(state.password)
 
-            val accountId = accountRepository.create(
-                Account(
-                    name = state.username.trim(),
-                    baseUrl = url,
-                    username = state.username.trim(),
-                ),
-                encryptedSecret,
-            )
+                // Check if account already exists (re-adding)
+                val existing = accountRepository.getAll()
+                    .find { it.baseUrl == url && it.username == username }
 
-            // Store credentials in CredentialStorage so SyncCoordinator can retrieve them
-            credentialStorage.store(accountId, encryptedSecret)
+                val accountId = if (existing != null) {
+                    // Update existing account credentials
+                    credentialStorage.store(existing.id, encryptedSecret)
+                    existing.id
+                } else {
+                    // Create new account
+                    val newId = accountRepository.create(
+                        Account(name = username, baseUrl = url, username = username),
+                        encryptedSecret,
+                    )
+                    credentialStorage.store(newId, encryptedSecret)
+                    newId
+                }
 
-            discovered.forEach { cal ->
-                calendarRepository.insert(
-                    Calendar(
-                        accountId = accountId,
-                        url = cal.url,
-                        displayName = cal.displayName ?: "Calendar",
-                        color = cal.color ?: 0xFF2196F3,
-                        syncToken = cal.syncToken,
-                        ctag = cal.ctag,
-                        supportsVEvents = cal.supportsVEvents,
-                        isVisible = true,
-                    ),
+                // Insert calendars (skip if already present by URL)
+                val existingCals = calendarRepository.getByAccount(accountId)
+                val existingUrls = existingCals.map { it.url }.toSet()
+
+                discovered.forEach { cal ->
+                    if (cal.url !in existingUrls) {
+                        calendarRepository.insert(
+                            Calendar(
+                                accountId = accountId,
+                                url = cal.url,
+                                displayName = cal.displayName ?: "Calendar",
+                                color = cal.color ?: 0xFF2196F3,
+                                syncToken = cal.syncToken,
+                                ctag = cal.ctag,
+                                supportsVEvents = cal.supportsVEvents,
+                                isVisible = true,
+                            ),
+                        )
+                    }
+                }
+
+                SyncWorker.syncNow(appContext)
+                _addAccountState.value = AddAccountState(success = true)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to add account")
+                _addAccountState.value = state.copy(
+                    isLoading = false,
+                    error = "Failed to add account: ${e.message}",
                 )
             }
-
-            // Trigger initial sync
-            SyncWorker.syncNow(appContext)
-
-            _addAccountState.value = AddAccountState(success = true)
         }
     }
 
