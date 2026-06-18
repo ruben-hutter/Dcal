@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import com.dcal.ui.navigation.DcalRoot
 import com.dcal.ui.theme.DcalTheme
+import com.dcal.workers.SyncWorker
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -22,5 +23,7 @@ class MainActivity : ComponentActivity() {
                 DcalRoot()
             }
         }
+
+        SyncWorker.syncNow(this)
     }
 }
