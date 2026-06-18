@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -27,10 +28,9 @@ data class CalendarUiState(
     val selectedDate: LocalDate = LocalDate.now(),
     val weekStart: LocalDate = LocalDate.now(),
     val grid: List<DayCell> = emptyList(),
-    val weekEvents: List<com.dcal.domain.model.Event> = emptyList(),
-    val dayEvents: List<com.dcal.domain.model.Event> = emptyList(),
+    val timedEvents: List<com.dcal.domain.model.Event> = emptyList(),
     val calendars: List<Calendar> = emptyList(),
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
 )
 
 @HiltViewModel
@@ -46,61 +46,44 @@ class CalendarViewModel @Inject constructor(
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     private val _calendars = MutableStateFlow<List<Calendar>>(emptyList())
 
-    private val visibleWeekStart: LocalDate
-        get() = _selectedDate.value.minusDays((_selectedDate.value.dayOfWeek.value - 1).toLong())
-
-    private val dateRangeFlow = combine(_viewMode, _visibleMonth, _selectedDate) { mode, month, date ->
-        when (mode) {
-            CalendarViewMode.MONTH -> {
-                val (start, end) = MonthGrid.visibleRange(month, zoneId)
-                Triple(start, end, "month")
-            }
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val eventsState = combine(_viewMode, _visibleMonth, _selectedDate) { mode, month, date ->
+        val (start, end) = when (mode) {
+            CalendarViewMode.MONTH -> MonthGrid.visibleRange(month, zoneId)
             CalendarViewMode.WEEK -> {
                 val ws = date.minusDays((date.dayOfWeek.value - 1).toLong())
-                val start = ws.atStartOfDay(zoneId).toInstant().toEpochMilli()
-                val end = ws.plusDays(7).atStartOfDay(zoneId).toInstant().toEpochMilli()
-                Triple(start, end, "week")
+                ws.atStartOfDay(zoneId).toInstant().toEpochMilli() to
+                    ws.plusDays(7).atStartOfDay(zoneId).toInstant().toEpochMilli()
             }
             CalendarViewMode.DAY -> {
-                val start = date.atStartOfDay(zoneId).toInstant().toEpochMilli()
-                val end = date.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
-                Triple(start, end, "day")
+                date.atStartOfDay(zoneId).toInstant().toEpochMilli() to
+                    date.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
             }
+        }
+        Triple(mode, date to month, start to end)
+    }.flatMapLatest { (mode, dates, range) ->
+        val (date, month) = dates
+        val (start, end) = range
+        eventRepository.observeInRange(start, end).map { events ->
+            CalendarUiState(
+                viewMode = mode,
+                visibleMonth = month,
+                selectedDate = date,
+                weekStart = date.minusDays((date.dayOfWeek.value - 1).toLong()),
+                grid = if (mode == CalendarViewMode.MONTH) {
+                    MonthGrid.build(month, events = events, zoneId = zoneId)
+                } else emptyList(),
+                timedEvents = events,
+                isLoading = false,
+            )
         }
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<CalendarUiState> = combine(
-        _viewMode,
-        _visibleMonth,
-        _selectedDate,
+        eventsState,
         _calendars,
-        dateRangeFlow.flatMapLatest { (start, end, _) ->
-            eventRepository.observeInRange(start, end)
-        },
-        dateRangeFlow,
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        val mode = values[0] as CalendarViewMode
-        val month = values[1] as YearMonth
-        val date = values[2] as LocalDate
-        val calendars = values[3] as List<Calendar>
-        @Suppress("UNCHECKED_CAST")
-        val events = values[4] as List<com.dcal.domain.model.Event>
-        @Suppress("UNCHECKED_CAST")
-        val range = values[5] as Triple<Long, Long, String>
-
-        CalendarUiState(
-            viewMode = mode,
-            visibleMonth = month,
-            selectedDate = date,
-            weekStart = visibleWeekStart,
-            grid = if (mode == CalendarViewMode.MONTH) MonthGrid.build(month, events = events, zoneId = zoneId) else emptyList(),
-            weekEvents = if (mode == CalendarViewMode.WEEK) events else emptyList(),
-            dayEvents = if (mode == CalendarViewMode.DAY) events else emptyList(),
-            calendars = calendars,
-            isLoading = false,
-        )
+    ) { state, calendars ->
+        state.copy(calendars = calendars)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
@@ -111,33 +94,13 @@ class CalendarViewModel @Inject constructor(
         loadCalendars()
     }
 
-    fun setViewMode(mode: CalendarViewMode) {
-        _viewMode.value = mode
-    }
-
-    fun previousMonth() {
-        _visibleMonth.value = _visibleMonth.value.minusMonths(1)
-    }
-
-    fun nextMonth() {
-        _visibleMonth.value = _visibleMonth.value.plusMonths(1)
-    }
-
-    fun previousDay() {
-        _selectedDate.value = _selectedDate.value.minusDays(1)
-    }
-
-    fun nextDay() {
-        _selectedDate.value = _selectedDate.value.plusDays(1)
-    }
-
-    fun previousWeek() {
-        _selectedDate.value = _selectedDate.value.minusWeeks(1)
-    }
-
-    fun nextWeek() {
-        _selectedDate.value = _selectedDate.value.plusWeeks(1)
-    }
+    fun setViewMode(mode: CalendarViewMode) { _viewMode.value = mode }
+    fun previousMonth() { _visibleMonth.value = _visibleMonth.value.minusMonths(1) }
+    fun nextMonth() { _visibleMonth.value = _visibleMonth.value.plusMonths(1) }
+    fun previousDay() { _selectedDate.value = _selectedDate.value.minusDays(1) }
+    fun nextDay() { _selectedDate.value = _selectedDate.value.plusDays(1) }
+    fun previousWeek() { _selectedDate.value = _selectedDate.value.minusWeeks(1) }
+    fun nextWeek() { _selectedDate.value = _selectedDate.value.plusWeeks(1) }
 
     fun goToToday() {
         val today = LocalDate.now()
@@ -152,9 +115,7 @@ class CalendarViewModel @Inject constructor(
 
     private fun loadCalendars() {
         viewModelScope.launch {
-            calendarRepository.observeVisible().collect { calendars ->
-                _calendars.value = calendars
-            }
+            calendarRepository.observeVisible().collect { _calendars.value = it }
         }
     }
 }
