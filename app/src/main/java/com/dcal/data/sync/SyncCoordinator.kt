@@ -246,11 +246,20 @@ class SyncCoordinator @Inject constructor(
                 } else {
                     // Push PUT
                     val icsContent = ICalendarMapper.serializeEvent(event.toEntity())
-                    val newEtag = calDavClient.put(fullUrl, icsContent, event.etag, creds)
-                    // Clear dirty and update etag
-                    val updated = event.copy(etag = newEtag, dirty = false)
-                    eventRepository.upsertFromSync(updated)
-                    pushed++
+                    try {
+                        val newEtag = calDavClient.put(fullUrl, icsContent, event.etag, creds)
+                        val updated = event.copy(etag = newEtag, dirty = false)
+                        eventRepository.upsertFromSync(updated)
+                        pushed++
+                    } catch (e: com.dcal.data.remote.CalDavException) {
+                        if (e.message?.contains("403") == true || e.message?.contains("405") == true) {
+                            // Read-only calendar — clear dirty so we don't retry forever
+                            Timber.w("Calendar ${calendar.displayName} is read-only, clearing dirty flag for ${event.url}")
+                            eventRepository.clearDirty(event.id)
+                        } else {
+                            throw e
+                        }
+                    }
                 }
             } catch (e: com.dcal.data.remote.CalDavException) {
                 // 412 Precondition Failed = conflict
