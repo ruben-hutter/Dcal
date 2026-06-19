@@ -23,10 +23,20 @@
         # point there, so AS-builds and CLI-builds share a single SDK + AVDs.
         devShells.default = pkgs.mkShell {
           name = "dcal-dev";
-          # pass: pull dev-only secrets at runtime via GPG, replacing
-          # .envrc.local. See .envrc for the lookup convention and the
-          # README for one-time `pass init` / `pass insert` setup.
-          packages = [ jdk pkgs.gradle pkgs.git pkgs.pass ];
+          # Reproducible headless toolchain: JDK + Gradle.
+          #
+          # `pass` and `git` are intentionally NOT provided here:
+          #   - `pass` shells out to ssh for git-backed store operations,
+          #     and Nix's openssh collides with Fedora's system
+          #     crypto-policies (GSSAPIKexAlgorithms). Since `pass` already
+          #     depends on host state (the user's GPG keyring) the flake
+          #     cannot provide, it is a host prerequisite alongside GPG.
+          #   - `git` is already required to clone this repo in the first
+          #     place, is not shelled out to by the build, and pinning it
+          #     adds zero reproducibility benefit (host versions match
+          #     nixpkgs at time of writing).
+          # See README §Secrets and §Prerequisites.
+          packages = [ jdk pkgs.gradle ];
           JAVA_HOME = "${jdk}";
           # Pin the JDK Gradle uses regardless of what's on PATH.
           GRADLE_OPTS = "-Dorg.gradle.daemon=false -Dorg.gradle.java.installations.paths=${jdk}";

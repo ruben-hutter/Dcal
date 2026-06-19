@@ -25,7 +25,7 @@ import kotlinx.coroutines.runBlocking
  * To run it (secrets come from `pass` via `.envrc`; see repo root README):
  *
  * ```bash
- * # one-time setup in the dev shell (pass is provided by the nix flake):
+ * # one-time host setup (pass + gnupg installed on host, GPG key exists):
  * #   pass init <gpg-id>
  * #   pass insert dcal/nextcloud/url
  * #   pass insert dcal/nextcloud/user

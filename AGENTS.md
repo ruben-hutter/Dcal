@@ -12,8 +12,8 @@ nix develop
 ```
 
 All commands below assume you're inside the nix shell (which provides JDK 21,
-Android SDK 34/35 with build-tools, gradle, adb, and `pass`). See README.md
-for setup.
+Android SDK 34/35 with build-tools, gradle, adb). `pass` is a host
+prerequisite (alongside GPG) — see README.md §Secrets for setup.
 
 ## Secrets
 

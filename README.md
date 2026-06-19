@@ -58,13 +58,20 @@ There is no `.envrc.local` and no plaintext secret file in this repo.
 Dev-only secrets (currently: test Nextcloud credentials for
 `NextcloudIntegrationTest`) are pulled at shell-entry from
 [`pass`](https://www.passwordstore.org/) — the standard Unix password
-manager. The `pass` binary itself is provided by the Nix flake; you only
-need to bring a GPG key.
+manager.
+
+`pass` is **not** provided by the Nix flake. It is a host prerequisite
+alongside GPG itself (it depends on the user's `~/.gnupg` keyring, which
+the flake cannot provide, and on the host `ssh` for git-backed store
+operations). Install both once on your machine:
+
+- Fedora / RHEL: `sudo dnf install pass gnupg`
+- Debian / Ubuntu: `sudo apt install pass gnupg`
+- macOS: `brew install pass gnupg`
 
 **One-time setup** (GPG key already assumed to exist on this machine):
 
 ```bash
-# Inside the nix shell (so `pass` is on PATH):
 pass init <your-gpg-key-id>          # initialises ~/.password-store
 pass insert dcal/nextcloud/url       # e.g. https://your-nextcloud.example.com
 pass insert dcal/nextcloud/user      # your-username
