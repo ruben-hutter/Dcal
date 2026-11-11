@@ -4,9 +4,12 @@ A self-contained Android calendar app that talks CalDAV/iCalendar directly to
 Nextcloud (or any CalDAV server). UI modeled on Google Calendar mobile. Built
 with Kotlin + Jetpack Compose + Material 3. MPL-2.0.
 
-> **Status:** Phase 0 (project bootstrap) complete. Calendar UI, CalDAV sync,
-> and event editing land in Phases 1–11. See [PLAN.md](./PLAN.md) for the full
-> roadmap.
+> **Status:** usable day-to-day MVP. Month/Week/Day views, event CRUD,
+> two-way CalDAV sync with Nextcloud (periodic background sync +
+> sync-on-app-open), reminders/notifications, and full-text search are in.
+> Remaining work and post-MVP features are tracked in GitHub Issues. See
+> [docs/architecture.md](./docs/architecture.md) for how it's built and
+> [docs/adr/](./docs/adr/) for the decisions behind it.
 
 ## Development environment (Nix — recommended)
 
@@ -47,7 +50,7 @@ Inside the shell:
 ./gradlew :app:connectedAndroidTest   # instrumented tests (needs emulator/device)
 ```
 
-Verified working as of Phase 0: `assembleDebug`, `lint`, `test` all green.
+Verified working: `assembleDebug`, `lint`, `test` all green.
 
 For emulator setup (AVD creation, Wayland/Qt workaround, instrumented test
 workflow), see [TESTING.md](./TESTING.md).
@@ -111,15 +114,19 @@ session.
 
 ```
 .
-├── PLAN.md                full implementation roadmap (read first)
 ├── AGENTS.md              commands and conventions for AI tooling
+├── TESTING.md             canonical test workflows (emulator, Wayland, AS)
 ├── flake.nix              isolated dev environment (JDK, SDK, gradle, optional AS)
-├── .envrc                 direnv auto-activation
+├── .envrc                 direnv auto-activation (pass-backed secrets)
 ├── settings.gradle.kts
 ├── build.gradle.kts
 ├── gradle/
 │   ├── libs.versions.toml  version catalog (single source of truth)
 │   └── wrapper/
+├── docs/
+│   ├── architecture.md     layers, data model, sync design, UI plan
+│   ├── adr/                architecture decision records
+│   └── agents/             agent-skills config (issue tracker, labels, docs)
 └── app/
     ├── build.gradle.kts
     └── src/main/
@@ -128,8 +135,11 @@ session.
         │   ├── DcalApp.kt          @HiltAndroidApp entry
         │   ├── MainActivity.kt
         │   ├── di/                  Hilt modules
+        │   ├── domain/model/        Account, Calendar, Event, …
+        │   ├── data/               Room, CalDAV client, sync, repositories
         │   ├── ui/                  Compose UI (theme, nav, screens)
-        │   └── notifications/       BootReceiver (stub until Phase 9)
+        │   ├── notifications/      alarms, channels, boot receiver
+        │   └── workers/             SyncWorker (WorkManager)
         └── res/                     icons, strings, themes, security config
 ```
 

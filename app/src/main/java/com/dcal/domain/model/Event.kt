@@ -3,7 +3,7 @@ package com.dcal.domain.model
 /**
  * A calendar event (maps to an iCalendar VEVENT — RFC 5545 §3.6.1).
  *
- * **Time handling** (PLAN.md §3.1):
+ * **Time handling** (see docs/architecture.md §Local data model):
  * - [dtStart] / [dtEnd] are epoch-millis in the event's original timezone
  *   ([tzId]). All-day events use the [allDay] flag; their millisecond values
  *   represent midnight in the event's TZ.

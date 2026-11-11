@@ -19,8 +19,8 @@ import com.dcal.data.local.entity.ExceptionEntity
  * Schema version history:
  * - **1** — Phase 1: accounts, calendars, events, event_exceptions.
  *
- * Migrations are added per schema change (see PLAN.md §7). Export JSON lives
- * under `app/schemas/` for migration testing.
+ * Migrations are added per schema change (see TESTING.md §Testing
+ * strategy). Export JSON lives under `app/schemas/` for migration testing.
  */
 @Database(
     entities = [

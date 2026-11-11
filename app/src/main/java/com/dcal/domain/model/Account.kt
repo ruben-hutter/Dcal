@@ -4,7 +4,7 @@ package com.dcal.domain.model
  * Authentication mechanism used to talk to a CalDAV server.
  *
  * MVP ships [BASIC] (HTTP Basic + Nextcloud app passwords). [OAUTH2] is a
- * follow-up tracked in PLAN.md §8.
+ * follow-up — see docs/adr/0002-basic-auth-app-passwords-for-mvp.md.
  */
 enum class AuthType { BASIC, OAUTH2 }
 

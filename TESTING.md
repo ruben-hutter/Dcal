@@ -2,15 +2,28 @@
 
 Canonical test workflows. All commands assume you are inside the nix shell.
 
-## TL;DR by phase
+## TL;DR
 
-| Phase range | What to run | Needs emulator? |
-|---|---|---|
-| 0 – 4 | `./gradlew :app:test :app:lint` | No |
-| 5+ (UI) | above + `./gradlew :app:connectedAndroidTest`, manual install | Yes |
+Run unit tests and lint on every change; instrumented tests additionally need
+a running emulator/device.
 
-Phase 0 ships only the bootstrap (empty NavHost + theme). Unit tests and lint
-are the meaningful checks until Phase 5 lands UI.
+```bash
+./gradlew :app:test :app:lint   # always — no emulator needed
+./gradlew :app:connectedAndroidTest  # needs emulator/device
+```
+
+## Testing strategy
+
+- **Unit tests** (JVM, Robolectric where needed): iCalendar mapper round-trips,
+  sync diff logic, DAOs against an in-memory Room database, calendar-grid
+  layout math. This is the bulk of the suite — see `app/src/test/`.
+- **Integration tests against a real CalDAV server**: `NextcloudIntegrationTest`
+  runs discovery + sync against a real Nextcloud instance using credentials
+  from `pass` (see README §Secrets). Use a read-only test calendar to avoid
+  polluting real data.
+- **Room migration tests**: one per schema change, using the exported schemas
+  under `app/schemas/`.
+- **Compose UI tests**: each view rendered against a fake repository.
 
 ## Shells
 
@@ -39,7 +52,7 @@ flakes' develop .#emulator`.
 ./gradlew :app:lint      # Android lint
 ```
 
-Both should be green at the end of every phase (see `AGENTS.md`).
+Both should be green before every commit (see `AGENTS.md`).
 
 ## Emulator setup (one-time)
 
@@ -85,17 +98,7 @@ needs no platform override.
 
 ## Running instrumented tests
 
-Easiest path — open both panes at once via tmux:
-
-```bash
-./scripts/test-ui.sh     # must be run inside tmux
-```
-
-This creates a window named `dcal-test` with the emulator on the left and the
-build/install on the right. The script auto-creates the `dcal_35` AVD if
-missing, then boots the emulator with the xcb workaround applied.
-
-Manual alternative — two terminals:
+Two terminals:
 
 Terminal 1 — start the emulator (any of):
 

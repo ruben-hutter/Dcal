@@ -34,7 +34,7 @@ new secret, `pass insert dcal/<group>/<key>` and add a matching
 ./gradlew :app:clean                  # clean build outputs
 ```
 
-Verified green at end of Phase 0: `assembleDebug`, `lint`, `test`.
+Verified green: `assembleDebug`, `lint`, `test`.
 
 If `./gradlew` is missing the wrapper jar, run inside the nix shell:
 `gradle wrapper --gradle-version 8.11.1 --distribution-type bin`.
@@ -51,7 +51,7 @@ If `./gradlew` is missing the wrapper jar, run inside the nix shell:
 
 ## Project structure
 
-See `PLAN.md` §3 for the full architecture. Key rule: keep `ui/` free of data
+See `docs/architecture.md` for the full architecture. Key rule: keep `ui/` free of data
 concerns; everything data-access flows through repositories in
 `com.dcal.data.repository`.
 
@@ -76,9 +76,9 @@ only.
 - Coroutines: `Dispatchers.IO` for I/O, `Dispatchers.Default` for CPU. Inject
   the dispatcher for testability.
 
-## Phase checklist
+## Remaining work
 
-See `PLAN.md` §5. Each phase ends with green build, clean lint, and a commit.
+All remaining and forward-looking work is tracked in GitHub Issues — see `docs/agents/issue-tracker.md`.
 
 ## Agent skills
 
