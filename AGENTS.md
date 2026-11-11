@@ -79,3 +79,17 @@ only.
 ## Phase checklist
 
 See `PLAN.md` §5. Each phase ends with green build, clean lint, and a commit.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues (`ruben-hutter/Dcal`) via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default triage vocabulary, label strings equal to role names: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` + `docs/adr/`, created lazily by `/domain-modeling`. See `docs/agents/domain.md`.
